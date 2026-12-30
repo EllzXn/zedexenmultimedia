@@ -194,6 +194,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   color: var(--bg);
   background: var(--fg);
 }
+.lyric-note { margin-left: 0.3em; font-size: 0.8em; color: var(--dim); }
+.lyric-note.alone { margin-left: 0; }
 .section p { margin: 0; font-size: 1.1rem; line-height: 1.65; white-space: pre-wrap; }
 
 #song-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--fg); }
@@ -210,6 +212,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   html, body { background: #fff; color: #000; }
   footer, .back, .btn, #song-nav, #song-player { display: none; }
   .section h2 { color: #fff; background: #000; }
-  .song-tags, .song-preview { color: #000; }
+  .song-tags, .song-preview, .lyric-note { color: #000; }
   .search-bar { position: static; }
 }
