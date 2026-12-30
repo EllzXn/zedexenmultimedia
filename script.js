@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -34,7 +34,7 @@
     list: $("#list-view"), song: $("#song-view"),
     search: $("#search"), folders: $("#folders"), tags: $("#tags"),
     count: $("#count"), results: $("#results"),
-    title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
+    copyAll: $("#copy-all"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
   };
 
   /* ============ DAFTAR LAGU ============ */
@@ -208,23 +208,22 @@
       const a = document.createElement("a");
       a.href = "#" + encodeURIComponent(song.path);
 
-      const row = document.createElement("div");
-      row.className = "row";
-      const name = document.createElement("span");
-      name.className = "song-name";
-      name.textContent = song.title;
       const folder = document.createElement("span");
       folder.className = "song-folder";
       folder.textContent = folderShort(song.folder);
-      row.append(name, folder);
-      a.append(row);
 
+      const info = document.createElement("span");
+      const name = document.createElement("span");
+      name.className = "song-name";
+      name.textContent = song.title;
+      info.append(name);
       if (song.tags.length) {
-        const tg = document.createElement("div");
+        const tg = document.createElement("span");
         tg.className = "song-tags";
         tg.textContent = song.tags.map((t) => "#" + t).join(" ");
-        a.append(tg);
+        info.append(tg);
       }
+      a.append(folder, info);
       li.append(a);
       frag.append(li);
     });
@@ -233,8 +232,10 @@
 
   /* ============ TAMPILAN LAGU ============ */
   async function showSong(song) {
+    currentSong = song;
     el.list.hidden = true;
     el.song.hidden = false;
+    el.copyAll.hidden = true;
     el.title.textContent = song.title;
     el.meta.textContent = folderName(song.folder);
     el.body.replaceChildren();
@@ -259,10 +260,23 @@
     song.sections.forEach((s) => {
       const box = document.createElement("section");
       box.className = "section" + (s.base === "chorus" ? " chorus" : "");
-      if (s.label) {
+      if (s.label || s.text) {
+        const head = document.createElement("div");
+        head.className = "section-head";
         const h = document.createElement("h2");
         h.textContent = s.label;
-        box.append(h);
+        h.hidden = !s.label;
+        head.append(h);
+        if (s.text) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn small";
+          b.textContent = "Salin";
+          b.setAttribute("aria-label", `Salin ${s.label || "lirik"}`);
+          b.addEventListener("click", () => copyText(sectionText(s), b, "Salin"));
+          head.append(b);
+        }
+        box.append(head);
       }
       if (s.text) {
         const p = document.createElement("p");
@@ -272,7 +286,39 @@
       frag.append(box);
     });
     el.body.replaceChildren(frag);
+    el.copyAll.hidden = false;
   }
+
+  /* ============ SALIN ============ */
+  let currentSong = null;
+
+  const sectionText = (s) => (s.label ? `[${s.label}]\n` : "") + s.text;
+  const songText = (song) =>
+    `${song.title}\n\n` + song.sections.map(sectionText).join("\n\n");
+
+  async function copyText(text, btn, idleLabel) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.append(ta);
+      ta.select();
+      try { ok = document.execCommand("copy"); } catch (e2) { /* gagal */ }
+      ta.remove();
+    }
+    btn.textContent = ok ? "Tersalin" : "Gagal menyalin";
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = idleLabel; }, 1800);
+  }
+
+  el.copyAll.addEventListener("click", () => {
+    if (currentSong && currentSong.loaded) copyText(songText(currentSong), el.copyAll, "Salin semua");
+  });
 
   function showList() {
     el.song.hidden = true;
