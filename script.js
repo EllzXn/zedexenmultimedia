@@ -79,6 +79,15 @@
   }
   const folderLabel = (k) => CONFIG.folders[k] || k.toUpperCase();
 
+  // Catatan: /teks/ atau {teks}. Garis miring harus diapit spasi, jadi "dan/atau" aman
+  const NOTE = /(^|\s)(?:\/([^/]+)\/|\{([^}]+)\})(?=\s|$)/g;
+
+  function splitNote(line) {
+    const notes = [];
+    const text = line.replace(NOTE, (m, pre, a, b) => { notes.push((a || b).trim()); return pre; });
+    return { text: text.trim(), note: notes.join(" ") };
+  }
+
   function parseSong(song, raw) {
     const lines = raw.replace(/\r/g, "").split("\n");
     const sections = [];
@@ -119,8 +128,11 @@
       let n = s.num;
       if (!n && total[s.base] > 1) { seen[s.base] = (seen[s.base] || 0) + 1; n = seen[s.base]; }
       s.label = name ? (n ? `${name} ${n}` : name) : "";
-      s.text = s.lines.join("\n").trim();
-      delete s.lines;
+      const rows = s.lines.map(splitNote);
+      while (rows.length && !rows[0].text && !rows[0].note) rows.shift();
+      while (rows.length && !rows[rows.length - 1].text && !rows[rows.length - 1].note) rows.pop();
+      s.lines = rows;
+      s.text = rows.filter((r) => r.text || !r.note).map((r) => r.text).join("\n");
     });
 
     // Pratinjau: baris pertama chorus, atau bait pertama jika tidak ada chorus
@@ -286,10 +298,10 @@
 
     const frag = document.createDocumentFragment();
     song.sections.forEach((s) => {
-      if (HIDDEN_WHEN_EMPTY.has(s.base) && !s.text) return;
+      if (HIDDEN_WHEN_EMPTY.has(s.base) && !s.lines.length) return;
       const box = document.createElement("section");
-      box.className = "section" + (s.base === "chorus" ? " chorus" : "");
-      if (s.label || s.text) {
+      box.className = "section";
+      if (s.label || s.lines.length) {
         const head = document.createElement("div");
         head.className = "section-head";
         const h = document.createElement("h2");
@@ -307,9 +319,19 @@
         }
         box.append(head);
       }
-      if (s.text) {
+      if (s.lines.length) {
         const p = document.createElement("p");
-        p.textContent = s.text;
+        s.lines.forEach((l, i) => {
+          if (i) p.append("\n");
+          if (l.text) p.append(l.text);
+          if (l.note) {
+            if (l.text) p.append(" ");
+            const n = document.createElement("span");
+            n.className = "lyric-note" + (l.text ? "" : " alone");
+            n.textContent = l.note;
+            p.append(n);
+          }
+        });
         box.append(p);
       }
       frag.append(box);
@@ -437,7 +459,7 @@
   }
 
   el.copyAll.addEventListener("click", () => {
-    if (currentSong && currentSong.loaded) copyText(songText(currentSong), el.copyAll, "Salin semua");
+    if (currentSong && currentSong.loaded) copyText(songText(currentSong), el.copyAll, "Salin lirik");
   });
 
   function showList() {
