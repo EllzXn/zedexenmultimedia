@@ -1,0 +1,86 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #000;
+  font: 16px/1.6 Helvetica, Arial, sans-serif;
+}
+
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+
+header { border-bottom: 1px solid #000; padding: 18px 0; }
+.brand { color: #000; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+
+main { padding-top: 24px; padding-bottom: 48px; min-height: 70vh; }
+footer { border-top: 1px solid #000; padding: 16px 0; font-size: 0.875rem; }
+
+a, button, input { font-family: inherit; }
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+/* Pencarian */
+#search {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: #000;
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#search::placeholder { color: #000; }
+
+/* Folder & tag */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chips:empty { display: none; }
+.chip {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  color: #000;
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 0;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { color: #fff; background: #000; }
+
+.note { margin: 16px 0 0; font-size: 0.9rem; }
+
+/* Daftar lagu */
+.results { list-style: none; margin: 8px 0 0; padding: 0; }
+.results li { border-bottom: 1px solid #000; }
+.results a {
+  display: block;
+  padding: 14px 0;
+  color: #000;
+  text-decoration: none;
+}
+.results a:hover .song-name { text-decoration: underline; }
+.row { display: flex; justify-content: space-between; gap: 16px; }
+.song-name { font-weight: 600; }
+.song-folder { flex-shrink: 0; font-size: 0.85rem; }
+.song-tags { font-size: 0.85rem; }
+
+/* Halaman lagu */
+.back { display: inline-block; color: #000; margin-bottom: 8px; }
+h1 { margin: 8px 0 0; font-size: 1.75rem; line-height: 1.25; }
+#song-body { margin-top: 24px; }
+
+.section { margin: 0 0 28px; }
+.section h2 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; }
+.section p { margin: 0; white-space: pre-wrap; }
+.section.chorus { border-left: 3px solid #000; padding-left: 16px; }
+
+@media (min-width: 600px) {
+  h1 { font-size: 2.25rem; }
+  .section p { font-size: 1.1rem; }
+}
+
+@media print {
+  header, footer, .back { display: none; }
+}
