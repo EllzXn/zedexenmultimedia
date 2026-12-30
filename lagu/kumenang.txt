@@ -7,7 +7,7 @@ Na na na, na na na
 Na na na, na na na
 
 Na na na, na na na
-Uwoooo
+Uwoooo {intro 2x}
 
 ==verse==
 Bangkitlah dan perkatakan berkat
@@ -16,7 +16,7 @@ Atas hidup yang dib'rikan-Nya
 Dengan pasti dengan iman
 Nyatakan kekuatan-Nya
 
-Kedahsyatan-Nya dihidupku
+Kedahsyatan-Nya dihidupku {kembali ke awal}
 Kedahsyatan-Nya dihidupku
 
 ==prechorus==
