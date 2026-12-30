@@ -68,10 +68,29 @@ Puji hosana, mulia nama-Nya
 | `==BRIDGE==` atau `==JEMBATAN==` | Bridge |
 | `==OUTRO==` | Outro |
 
+**Catatan di lirik** ditulis di antara garis miring atau kurung kurawal. Catatan tampil abu-abu dan lebih kecil, jadi tidak mengganggu lirik di sekitarnya.
+
+```
+==CHORUS==
+Puji hosana, puji hosana
+Puji hosana, mulia nama-Nya /Ulang 2 kali/
+
+==VERSE==
+Kedahsyatan-Nya dihidupku {Kembali ke awal}
+Kedahsyatan-Nya dihidupku
+
+/Musik 4 bar/
+```
+
+- Catatan boleh di ujung baris lirik atau berdiri sendiri di barisnya sendiri.
+- Garis miring harus diapit spasi (atau berada di ujung baris), jadi tulisan seperti "dan/atau" di dalam lirik tidak disangka catatan.
+- Kurung kurawal `{...}` tidak pernah dipakai di lirik, jadi paling aman kalau ragu.
+- Catatan tidak ikut tersalin dan tidak ikut dicari, karena bukan bagian lirik.
+
 Beberapa hal yang sudah diurus otomatis:
 
 - Kalau ada tiga `==VERSE==`, tampilnya **Verse 1, Verse 2, Verse 3**. Mau menomori sendiri? Tulis `==VERSE 2==`.
-- `==INTRO==` dan `==OUTRO==` yang **kosong** tidak ditampilkan di layar, supaya lirik tidak dipenuhi label. Tapi keduanya tetap ikut tersalin. Kalau isinya ada teks, bagian itu tampil normal.
+- `==INTRO==` dan `==OUTRO==` yang **kosong** tidak ditampilkan di layar, supaya lirik tidak dipenuhi label. Tapi keduanya tetap ikut tersalin. Kalau isinya ada teks atau catatan, bagian itu tampil normal.
 - Penanda di luar daftar ini, misalnya `==TAG==`, tetap ditampilkan sesuai tulisanmu.
 - File tanpa penanda sama sekali tetap terbaca sebagai satu blok lirik.
 
@@ -83,7 +102,7 @@ Beberapa hal yang sudah diurus otomatis:
 
 **Mengenali lagu dari liriknya.** Di bawah tiap judul ada baris pertama chorus dengan warna abu-abu, karena chorus yang paling sering diingat orang. Lagu tanpa chorus menampilkan baris pertama bait.
 
-**Menyalin.** Tombol **Salin semua** di samping judul, dan tombol **Salin** di tiap bagian. Hasilnya bersih, tanpa tanda kurung dan tanpa judul:
+**Menyalin.** Tombol **Salin lirik** di samping judul, dan tombol **Salin** di tiap bagian. Hasilnya bersih, tanpa tanda kurung dan tanpa judul:
 
 ```
 Intro
