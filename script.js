@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -34,8 +34,14 @@
     list: $("#list-view"), song: $("#song-view"),
     search: $("#search"), folders: $("#folders"), tags: $("#tags"),
     count: $("#count"), results: $("#results"),
-    copyAll: $("#copy-all"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
+    copyAll: $("#copy-all"), nav: $("#song-nav"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
   };
+
+  // Huruf kecil, tanpa aksen, tanda baca jadi spasi: "KP.1" dan "kp 1" sama
+  const norm = (s) =>
+    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+  const compact = (s) => norm(s).replace(/ /g, "");
 
   /* ============ DAFTAR LAGU ============ */
   async function discoverPaths() {
@@ -125,7 +131,7 @@
     });
 
     song.sections = sections;
-    song.lyrics = sections.map((s) => s.text).join(" ").toLowerCase();
+    song.lyrics = norm(sections.map((s) => s.text).join(" "));
     song.loaded = true;
   }
 
@@ -188,15 +194,29 @@
     if (state.folder && song.folder !== state.folder) return false;
     if (state.tag && !song.tags.includes(state.tag)) return false;
     if (!tokens.length) return true;
-    const hay = `${song.title} ${song.folder} ${song.file} ${song.tags.join(" ")} ${song.lyrics}`.toLowerCase();
-    return tokens.every((t) => hay.includes(t));
+    const head = norm(`${song.title} ${song.folder} ${song.file} ${song.tags.join(" ")}`);
+    const hay = head + " " + song.lyrics;
+    const joined = head.replace(/ /g, "");
+    return tokens.every((t) => hay.includes(t) || joined.includes(t));
+  }
+
+  // Nomor yang cocok persis tampil paling atas (kp1 -> KP 1 sebelum KP 10)
+  function rank(song, query) {
+    const keys = [compact(song.file), compact(song.title)];
+    if (keys.some((k) => k === query)) return 0;
+    if (keys.some((k) => k.startsWith(query))) return 1;
+    return 2;
   }
 
   function renderList() {
     if (!state.ready) return;
     renderChips();
-    const tokens = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const tokens = norm(state.q).split(" ").filter(Boolean);
     const found = state.songs.filter((s) => matches(s, tokens));
+    if (tokens.length) {
+      const q = tokens.join("");
+      found.sort((a, b) => rank(a, q) - rank(b, q));
+    }
 
     el.count.textContent = found.length
       ? `${found.length} lagu`
@@ -236,6 +256,7 @@
     el.list.hidden = true;
     el.song.hidden = false;
     el.copyAll.hidden = true;
+    el.nav.replaceChildren();
     el.title.textContent = song.title;
     el.meta.textContent = folderName(song.folder);
     el.body.replaceChildren();
@@ -248,6 +269,8 @@
     el.title.textContent = song.title;
     const parts = [folderName(song.folder), ...song.tags.map((t) => "#" + t)];
     el.meta.textContent = parts.join("   ");
+
+    renderNav(song);
 
     if (song.failed) {
       const p = document.createElement("p");
@@ -287,6 +310,31 @@
     });
     el.body.replaceChildren(frag);
     el.copyAll.hidden = false;
+  }
+
+  /* ============ LAGU SEBELUMNYA / BERIKUTNYA ============ */
+  function renderNav(song) {
+    const same = state.songs.filter((s) => s.folder === song.folder);
+    const i = same.indexOf(song);
+    const prev = same[i - 1];
+    const next = same[i + 1];
+    if (!prev && !next) { el.nav.replaceChildren(); return; }
+
+    const make = (s, label, cls) => {
+      if (!s) return document.createElement("span");
+      const a = document.createElement("a");
+      a.className = "nav-link " + cls;
+      a.href = "#" + encodeURIComponent(s.path);
+      const l = document.createElement("span");
+      l.className = "nav-label";
+      l.textContent = label;
+      const t = document.createElement("span");
+      t.className = "nav-title";
+      t.textContent = s.title;
+      a.append(l, t);
+      return a;
+    };
+    el.nav.replaceChildren(make(prev, "Sebelumnya", "prev"), make(next, "Berikutnya", "next"));
   }
 
   /* ============ SALIN ============ */
