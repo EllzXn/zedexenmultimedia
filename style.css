@@ -1,86 +1,134 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
+html { background: #000; }
 body {
   margin: 0;
-  background: #fff;
-  color: #000;
+  background: #000;
+  color: #fff;
   font: 16px/1.6 Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 
-header { border-bottom: 1px solid #000; padding: 18px 0; }
-.brand { color: #000; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+header { padding: 18px 0; border-bottom: 1px solid #fff; }
+.brand { color: #fff; font-size: 1.1rem; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; }
 
-main { padding-top: 24px; padding-bottom: 48px; min-height: 70vh; }
-footer { border-top: 1px solid #000; padding: 16px 0; font-size: 0.875rem; }
+main { padding: 40px 0 72px; min-height: 70vh; }
+footer { padding: 20px 0; border-top: 1px solid #fff; font-size: 0.85rem; }
 
 a, button, input { font-family: inherit; }
-a:focus-visible, button:focus-visible, input:focus-visible {
-  outline: 2px solid #000;
-  outline-offset: 2px;
-}
+a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* Pencarian */
 #search {
+  display: block;
   width: 100%;
-  padding: 12px 14px;
-  font-size: 16px;
-  color: #000;
-  background: #fff;
-  border: 1px solid #000;
+  padding: 10px 0 12px;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  caret-color: #fff;
+  background: #000;
+  border: 0;
+  border-bottom: 2px solid #fff;
   border-radius: 0;
   -webkit-appearance: none;
   appearance: none;
 }
-#search::placeholder { color: #000; }
+#search::placeholder { color: #fff; font-weight: 400; }
+#search::-webkit-search-cancel-button { -webkit-appearance: none; }
+#search:focus { outline: none; box-shadow: 0 3px 0 #fff; }
 
-/* Folder & tag */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* Folder dan tag */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.chips + .chips { margin-top: 10px; }
 .chips:empty { display: none; }
 .chip {
-  padding: 6px 12px;
+  padding: 6px 14px;
   font-size: 0.9rem;
-  color: #000;
-  background: #fff;
-  border: 1px solid #000;
+  color: #fff;
+  background: #000;
+  border: 1px solid #fff;
   border-radius: 0;
   cursor: pointer;
 }
-.chip[aria-pressed="true"] { color: #fff; background: #000; }
+.chip[aria-pressed="true"] { color: #000; background: #fff; font-weight: 700; }
 
-.note { margin: 16px 0 0; font-size: 0.9rem; }
+.note { margin: 24px 0 0; font-size: 0.9rem; }
 
 /* Daftar lagu */
 .results { list-style: none; margin: 8px 0 0; padding: 0; }
-.results li { border-bottom: 1px solid #000; }
+.results li { border-bottom: 1px solid #fff; }
 .results a {
-  display: block;
-  padding: 14px 0;
-  color: #000;
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 12px;
+  padding: 16px 12px;
+  color: #fff;
   text-decoration: none;
 }
-.results a:hover .song-name { text-decoration: underline; }
-.row { display: flex; justify-content: space-between; gap: 16px; }
-.song-name { font-weight: 600; }
-.song-folder { flex-shrink: 0; font-size: 0.85rem; }
-.song-tags { font-size: 0.85rem; }
+.results a:focus-visible { color: #000; background: #fff; outline: none; }
+@media (hover: hover) {
+  .results a:hover { color: #000; background: #fff; }
+}
+.song-folder { padding-top: 0.2rem; font-size: 0.9rem; font-weight: 800; }
+.song-name { display: block; font-size: 1.15rem; font-weight: 700; line-height: 1.35; }
+.song-tags { display: block; font-size: 0.85rem; }
 
 /* Halaman lagu */
-.back { display: inline-block; color: #000; margin-bottom: 8px; }
-h1 { margin: 8px 0 0; font-size: 1.75rem; line-height: 1.25; }
-#song-body { margin-top: 24px; }
+.back { display: inline-block; margin-bottom: 20px; color: #fff; }
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+#song-meta { margin-top: 12px; }
 
-.section { margin: 0 0 28px; }
-.section h2 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; }
-.section p { margin: 0; white-space: pre-wrap; }
-.section.chorus { border-left: 3px solid #000; padding-left: 16px; }
-
-@media (min-width: 600px) {
-  h1 { font-size: 2.25rem; }
-  .section p { font-size: 1.1rem; }
+.btn {
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #000;
+  background: #fff;
+  border: 1px solid #fff;
+  border-radius: 0;
+  cursor: pointer;
+}
+#copy-all { margin-top: 20px; }
+.btn.small { padding: 4px 12px; font-size: 0.8rem; font-weight: 400; color: #fff; background: #000; }
+@media (hover: hover) {
+  .btn.small:hover { color: #000; background: #fff; }
 }
 
+#song-body { margin-top: 40px; }
+.section { margin: 0 0 40px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.section h2 {
+  display: inline-block;
+  margin: 0;
+  padding: 2px 10px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #000;
+  background: #fff;
+}
+.section p {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.section.chorus { padding-left: 18px; border-left: 4px solid #fff; }
+
 @media print {
-  header, footer, .back { display: none; }
+  html, body { background: #fff; color: #000; }
+  header, footer, .back, .btn { display: none; }
+  .section h2 { color: #fff; background: #000; }
+  .section.chorus { border-left-color: #000; }
 }
