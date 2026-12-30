@@ -42,7 +42,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 .brand span { display: block; }
 .brand span:last-child { padding-left: 0.5em; }
 
-/* Pencarian */
+/* Pencarian (menempel di atas saat scroll) */
+.search-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 10px 0 12px;
+  background: var(--bg);
+}
 #search {
   display: block;
   width: 100%;
@@ -87,14 +94,24 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   text-decoration: none;
 }
 .song-name { display: block; font-size: 1.1rem; line-height: 1.35; }
+.song-preview {
+  display: block;
+  overflow: hidden;
+  font-size: 0.9rem;
+  color: var(--dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .song-tags { display: block; font-size: 0.85rem; color: var(--dim); }
 #song-meta:empty { display: none; }
 
 .results a:focus-visible { color: var(--bg); background: var(--fg); outline: none; }
-.results a:focus-visible .song-tags { color: var(--dim-on-light); }
+.results a:focus-visible .song-tags,
+.results a:focus-visible .song-preview { color: var(--dim-on-light); }
 @media (hover: hover) {
   .results a:hover { color: var(--bg); background: var(--fg); }
-  .results a:hover .song-tags { color: var(--dim-on-light); }
+  .results a:hover .song-tags,
+  .results a:hover .song-preview { color: var(--dim-on-light); }
 }
 
 /* Halaman lagu */
@@ -180,5 +197,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   html, body { background: #fff; color: #000; }
   footer, .back, .btn, #song-nav, #song-player { display: none; }
   .section h2 { color: #fff; background: #000; }
-  .song-tags { color: #000; }
+  .song-tags, .song-preview { color: #000; }
+  .search-bar { position: static; }
 }
