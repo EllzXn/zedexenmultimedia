@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zedexen Multimedia</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="#">Zedexen Multimedia</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="list-view">
+      <input id="search" type="search" placeholder="Cari judul, nomor, tag, atau lirik" aria-label="Cari lagu" autocomplete="off">
+      <div id="folders" class="chips" role="group" aria-label="Folder"></div>
+      <div id="tags" class="chips" role="group" aria-label="Tag"></div>
+      <p id="count" class="note" aria-live="polite"></p>
+      <ul id="results" class="results"></ul>
+    </section>
+
+    <article id="song-view" hidden>
+      <a class="back" href="#">Kembali</a>
+      <h1 id="song-title"></h1>
+      <p id="song-meta" class="note"></p>
+      <div id="song-body"></div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">Zedexen Multimedia</div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
