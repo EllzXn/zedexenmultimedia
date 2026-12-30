@@ -10,7 +10,7 @@
   font-display: swap;
 }
 
-:root { --bg: #141414; --fg: #fff; }
+:root { --bg: #0f0f0f; --fg: #fff; --dim: #8c8c8c; --dim-on-light: #5c5c5c; }
 
 * { box-sizing: border-box; font-weight: 400; }
 [hidden] { display: none !important; }
@@ -82,7 +82,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 .results li { border-bottom: 1px solid var(--fg); }
 .results a {
   display: grid;
-  grid-template-columns: 3.25rem 1fr;
+  grid-template-columns: 1fr auto;
   gap: 14px;
   align-items: start;
   padding: 14px 12px;
@@ -91,7 +91,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 }
 .song-folder {
   display: block;
-  padding: 3px 0;
+  min-width: 2.75rem;
+  padding: 3px 8px;
   font-size: 0.8rem;
   line-height: 1.2;
   text-align: center;
@@ -99,13 +100,16 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   background: var(--fg);
 }
 .song-name { display: block; font-size: 1.1rem; line-height: 1.35; }
-.song-tags { display: block; font-size: 0.85rem; }
+.song-tags { display: block; font-size: 0.85rem; color: var(--dim); }
+#song-meta .song-tags { display: inline; margin-left: 0.75em; }
 
 .results a:focus-visible { color: var(--bg); background: var(--fg); outline: none; }
 .results a:focus-visible .song-folder { color: var(--fg); background: var(--bg); }
+.results a:focus-visible .song-tags { color: var(--dim-on-light); }
 @media (hover: hover) {
   .results a:hover { color: var(--bg); background: var(--fg); }
   .results a:hover .song-folder { color: var(--fg); background: var(--bg); }
+  .results a:hover .song-tags { color: var(--dim-on-light); }
 }
 
 /* Halaman lagu */
@@ -138,7 +142,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   border-radius: 0;
   cursor: pointer;
 }
-#copy-all { margin-top: 18px; }
+.song-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.song-head h1 { flex: 1; min-width: 0; }
+#copy-all { flex-shrink: 0; margin-top: 0.35rem; white-space: nowrap; }
 .btn.small { padding: 2px 12px; font-size: 0.8rem; color: var(--fg); background: transparent; }
 @media (hover: hover) {
   .btn.small:hover { color: var(--bg); background: var(--fg); }
@@ -172,4 +178,5 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   html, body { background: #fff; color: #000; }
   footer, .back, .btn, #song-nav { display: none; }
   .section h2 { color: #fff; background: #000; }
+  .song-tags { color: #000; }
 }
