@@ -135,6 +135,23 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   .btn.small:hover { color: var(--bg); background: var(--fg); }
 }
 
+/* Video */
+#song-player { margin-top: 24px; }
+#song-player:empty { display: none; }
+.player { border: 1px solid var(--fg); background: #000; border-radius: 0; }
+.player iframe, .player video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 0; background: #000; }
+.player-link {
+  display: inline-block;
+  padding: 6px 16px;
+  font-size: 0.9rem;
+  color: var(--fg);
+  text-decoration: none;
+  border: 1px solid var(--fg);
+}
+@media (hover: hover) {
+  .player-link:hover { color: var(--bg); background: var(--fg); }
+}
+
 #song-body { margin-top: 32px; }
 .section { margin: 0 0 28px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -161,7 +178,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 
 @media print {
   html, body { background: #fff; color: #000; }
-  footer, .back, .btn, #song-nav { display: none; }
+  footer, .back, .btn, #song-nav, #song-player { display: none; }
   .section h2 { color: #fff; background: #000; }
   .song-tags { color: #000; }
 }
