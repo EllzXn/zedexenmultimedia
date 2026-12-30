@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -76,7 +76,7 @@
     const file = rest.join("/").replace(/\.txt$/i, "");
     return {
       path, folder: folder.toLowerCase(), file,
-      title: defaultTitle(file), tags: [], link: "", lyrics: "",
+      title: defaultTitle(file), tags: [], link: "", preview: "", lyrics: "",
       sections: null, loaded: false, failed: false, pending: null
     };
   }
@@ -132,6 +132,12 @@
       s.text = s.lines.join("\n").trim();
       delete s.lines;
     });
+
+    // Baris pertama chorus untuk pratinjau di daftar (jika tidak ada chorus, bait pertama)
+    const pick =
+      sections.find((s) => s.base === "chorus" && s.text) ||
+      sections.find((s) => s.text && !HIDDEN_WHEN_EMPTY.has(s.base));
+    song.preview = pick ? (pick.text.split("\n").find((l) => l.trim()) || "").trim() : "";
 
     song.sections = sections;
     song.lyrics = norm(sections.map((s) => s.text).join(" "));
@@ -236,6 +242,12 @@
       name.className = "song-name";
       name.textContent = song.title;
       info.append(name);
+      if (song.preview) {
+        const pv = document.createElement("span");
+        pv.className = "song-preview";
+        pv.textContent = song.preview;
+        info.append(pv);
+      }
       if (song.tags.length) {
         const tg = document.createElement("span");
         tg.className = "song-tags";
