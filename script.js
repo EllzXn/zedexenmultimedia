@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -230,10 +230,6 @@
       const a = document.createElement("a");
       a.href = "#" + encodeURIComponent(song.path);
 
-      const folder = document.createElement("span");
-      folder.className = "song-folder";
-      folder.textContent = folderShort(song.folder);
-
       const info = document.createElement("span");
       const name = document.createElement("span");
       name.className = "song-name";
@@ -245,7 +241,7 @@
         tg.textContent = song.tags.map((t) => "#" + t).join(" ");
         info.append(tg);
       }
-      a.append(info, folder);
+      a.append(info);
       li.append(a);
       frag.append(li);
     });
@@ -260,7 +256,7 @@
     el.copyAll.hidden = true;
     el.nav.replaceChildren();
     el.title.textContent = song.title;
-    el.meta.textContent = folderName(song.folder);
+    el.meta.replaceChildren();
     el.body.replaceChildren();
     document.title = `${song.title} - Zedexen Multimedia`;
     window.scrollTo(0, 0);
@@ -269,9 +265,7 @@
     if (el.song.hidden || decodeURIComponent(location.hash.slice(1)) !== song.path) return;
 
     el.title.textContent = song.title;
-    const folderEl = document.createElement("span");
-    folderEl.textContent = folderName(song.folder);
-    el.meta.replaceChildren(folderEl);
+    el.meta.replaceChildren();
     if (song.tags.length) {
       const tg = document.createElement("span");
       tg.className = "song-tags";
