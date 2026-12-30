@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -256,7 +256,7 @@
     el.song.hidden = false;
     el.copyAll.hidden = true;
     el.nav.replaceChildren();
-    el.player.replaceChildren();
+    clearPlayer();
     el.title.textContent = song.title;
     el.meta.replaceChildren();
     el.body.replaceChildren();
@@ -367,7 +367,7 @@
     }
     if (id) {
       const t = startSeconds(u.searchParams.get("t") || u.searchParams.get("start"));
-      return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0${t ? "&start=" + t : ""}` };
+      return { kind: "youtube", id, start: t };
     }
     if (host === "vimeo.com" && /^\d+$/.test(parts[parts.length - 1] || "")) {
       return { kind: "iframe", src: `https://player.vimeo.com/video/${parts[parts.length - 1]}` };
@@ -376,10 +376,241 @@
     return { kind: "link", src: u.href };
   }
 
-  function renderPlayer(song) {
+  let ytPlayer = null;
+  let ytTimer = null;
+  let playerToken = 0;
+  let apiPromise = null;
+
+  function clearPlayer() {
+    playerToken++;
+    clearInterval(ytTimer);
+    ytTimer = null;
+    if (ytPlayer) {
+      try { ytPlayer.destroy(); } catch (e) { /* abaikan */ }
+      ytPlayer = null;
+    }
     el.player.replaceChildren();
+  }
+
+  function loadYouTubeApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve();
+    if (!apiPromise) {
+      apiPromise = new Promise((resolve, reject) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
+        const sc = document.createElement("script");
+        sc.src = "https://www.youtube.com/iframe_api";
+        sc.onerror = () => { apiPromise = null; reject(new Error("api")); };
+        document.head.append(sc);
+      });
+    }
+    return apiPromise;
+  }
+
+  const fmtTime = (sec) => {
+    const t = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const pad = (n) => String(n).padStart(2, "0");
+    return h ? `${h}:${pad(m)}:${pad(t % 60)}` : `${m}:${pad(t % 60)}`;
+  };
+
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+  const SKIP = 10;
+
+  function make(tag, cls) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  function renderYouTube(v) {
+    const token = playerToken;
+
+    const box = make("div", "player yt");
+    box.dataset.state = "idle";
+
+    const screen = make("div", "player-screen");
+    const target = make("div");
+    const tap = make("div", "player-tap");
+    tap.tabIndex = 0;
+    tap.setAttribute("role", "button");
+    tap.setAttribute("aria-label", "Putar atau jeda video. Ketuk dua kali di kiri untuk mundur 10 detik, di kanan untuk maju 10 detik");
+    const hintL = make("span", "player-hint left");
+    const hintR = make("span", "player-hint right");
+    const bigIcon = make("span", "player-icon");
+    bigIcon.innerHTML = ICON_PLAY;
+    tap.append(hintL, hintR, bigIcon);
+    screen.append(target, tap);
+
+    const info = make("div", "player-info");
+    info.hidden = true;
+    const titleEl = make("span", "player-title");
+    const chanEl = make("span", "player-channel");
+    info.append(titleEl, chanEl);
+
+    const bar = make("div", "player-bar");
+    const btn = make("button", "player-btn");
+    btn.type = "button";
+    btn.setAttribute("aria-label", "Putar atau jeda");
+    btn.innerHTML = `<span class="ico-play">${ICON_PLAY}</span><span class="ico-pause">${ICON_PAUSE}</span>`;
+    const prog = make("div", "player-progress");
+    const fill = make("div", "player-fill");
+    prog.append(fill);
+    const timeEl = make("span", "player-time");
+    timeEl.textContent = "0:00 / 0:00";
+    bar.append(btn, prog, timeEl);
+
+    box.append(screen, info, bar);
+    el.player.append(box);
+
+    let ready = false;
+    let gotInfo = false;
+    const live = () => token === playerToken && ready && ytPlayer;
+
+    const setState = (code) => {
+      box.dataset.state = code === 1 || code === 3 ? "playing" : code === 2 ? "paused" : "idle";
+    };
+
+    const updateInfo = () => {
+      try {
+        const d = ytPlayer.getVideoData();
+        if (d && d.title) {
+          titleEl.textContent = d.title;
+          chanEl.textContent = d.author || "";
+          info.hidden = false;
+          gotInfo = true;
+        }
+      } catch (e) { /* coba lagi di tick berikutnya */ }
+    };
+
+    const tick = () => {
+      if (!live()) return;
+      const d = ytPlayer.getDuration() || 0;
+      const t = ytPlayer.getCurrentTime() || 0;
+      fill.style.width = d ? Math.min(100, (t / d) * 100) + "%" : "0%";
+      timeEl.textContent = `${fmtTime(t)} / ${fmtTime(d)}`;
+      if (!gotInfo) updateInfo();
+    };
+
+    const showError = () => {
+      ready = false;
+      box.dataset.state = "error";
+      info.hidden = false;
+      titleEl.textContent = "Video tidak bisa diputar di sini.";
+      chanEl.replaceChildren();
+      const a = make("a", "player-link");
+      a.href = `https://www.youtube.com/watch?v=${v.id}`;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Buka di YouTube";
+      chanEl.append(a);
+    };
+
+    const toggle = () => {
+      if (!live()) return;
+      const st = ytPlayer.getPlayerState();
+      if (st === 1 || st === 3) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
+    };
+
+    // petunjuk +10 / -10 detik (menumpuk jika diketuk berulang)
+    let hintTimer = null;
+    let hintDir = 0;
+    let hintTotal = 0;
+    let hintAt = 0;
+    const showHint = (dir) => {
+      const now = Date.now();
+      if (dir !== hintDir || now - hintAt > 800) hintTotal = 0;
+      hintTotal += SKIP;
+      hintDir = dir;
+      hintAt = now;
+      hintL.classList.remove("show");
+      hintR.classList.remove("show");
+      const h = dir > 0 ? hintR : hintL;
+      h.textContent = `${dir > 0 ? "+" : "-"}${hintTotal} detik`;
+      h.classList.add("show");
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => h.classList.remove("show"), 800);
+    };
+
+    const skip = (dir) => {
+      if (!live()) return;
+      const st = ytPlayer.getPlayerState();
+      if (st !== 1 && st !== 2 && st !== 3) return;
+      const d = ytPlayer.getDuration() || Infinity;
+      ytPlayer.seekTo(Math.min(d, Math.max(0, ytPlayer.getCurrentTime() + dir * SKIP)), true);
+      tick();
+      showHint(dir);
+    };
+
+    // ketuk sekali = putar/jeda, ketuk dua kali = lompat 10 detik
+    let lastTap = 0;
+    let tapTimer = null;
+    tap.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const now = Date.now();
+      const r = tap.getBoundingClientRect();
+      const dir = e.clientX - r.left > r.width / 2 ? 1 : -1;
+      if (now - lastTap < 300) {
+        clearTimeout(tapTimer);
+        tapTimer = null;
+        lastTap = now;
+        skip(dir);
+      } else {
+        lastTap = now;
+        tapTimer = setTimeout(() => { tapTimer = null; if (token === playerToken) toggle(); }, 300);
+      }
+    });
+
+    tap.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); skip(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); skip(-1); }
+    });
+
+    btn.addEventListener("click", toggle);
+
+    const seekFromPointer = (e) => {
+      if (!live()) return;
+      const d = ytPlayer.getDuration() || 0;
+      if (!d) return;
+      const r = prog.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      ytPlayer.seekTo(ratio * d, true);
+      tick();
+    };
+    prog.addEventListener("pointerdown", (e) => { prog.setPointerCapture(e.pointerId); seekFromPointer(e); });
+    prog.addEventListener("pointermove", (e) => { if (e.buttons) seekFromPointer(e); });
+
+    loadYouTubeApi()
+      .then(() => {
+        if (token !== playerToken) return;
+        ytPlayer = new window.YT.Player(target, {
+          videoId: v.id,
+          host: "https://www.youtube-nocookie.com",
+          playerVars: {
+            controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3,
+            disablekb: 1, fs: 0, playsinline: 1, start: v.start || 0
+          },
+          events: {
+            onReady: () => { if (token !== playerToken) return; ready = true; updateInfo(); tick(); },
+            onStateChange: (e) => { if (token !== playerToken) return; setState(e.data); tick(); },
+            onError: () => { if (token === playerToken) showError(); }
+          }
+        });
+        ytTimer = setInterval(tick, 250);
+      })
+      .catch(() => { if (token === playerToken) showError(); });
+  }
+
+  function renderPlayer(song) {
+    clearPlayer();
     const v = song.link ? parseVideo(song.link) : null;
     if (!v) return;
+
+    if (v.kind === "youtube") { renderYouTube(v); return; }
 
     if (v.kind === "link") {
       const a = document.createElement("a");
@@ -445,7 +676,7 @@
   });
 
   function showList() {
-    el.player.replaceChildren();
+    clearPlayer();
     el.song.hidden = true;
     el.list.hidden = false;
     document.title = "Zedexen Multimedia";
