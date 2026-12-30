@@ -157,8 +157,19 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 }
 .section p { margin: 0; font-size: 1.1rem; line-height: 1.65; white-space: pre-wrap; }
 
+/* Lagu sebelumnya / berikutnya */
+#song-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--fg); }
+#song-nav:empty { display: none; }
+.nav-link { display: block; padding: 10px 14px; color: var(--fg); text-decoration: none; border: 1px solid var(--fg); }
+.nav-link.next { grid-column: 2; text-align: right; }
+.nav-label { display: block; font-size: 0.8rem; }
+.nav-title { display: block; line-height: 1.3; }
+@media (hover: hover) {
+  .nav-link:hover { color: var(--bg); background: var(--fg); }
+}
+
 @media print {
   html, body { background: #fff; color: #000; }
-  footer, .back, .btn { display: none; }
+  footer, .back, .btn, #song-nav { display: none; }
   .section h2 { color: #fff; background: #000; }
 }
