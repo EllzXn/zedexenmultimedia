@@ -1,18 +1,12 @@
 (() => {
   "use strict";
 
-  /* ============ PENGATURAN ============ */
   const CONFIG = {
-    // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
-    // Jika dikosongkan, website memakai file songs.json.
+    // Kosongkan user dan repo untuk memakai songs.json
     github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
 
-    // Urutan dan nama folder. Folder lain tetap muncul otomatis.
-    folders: {
-      kp:   { short: "KP",   name: "Kidung Pujian (KP)" },
-      nki:  { short: "NKI",  name: "Nyanyian Kemenangan Iman (NKI)" },
-      lagu: { short: "Lagu", name: "Lagu" }
-    },
+    // Urutan dan nama tombol folder
+    folders: { kp: "KP", nki: "NKI", lagu: "Lagu" },
 
     manifest: "songs.json"
   };
@@ -25,27 +19,25 @@
     bridge: "Bridge",
     outro: "Outro"
   };
-  // Bagian ini tidak ditampilkan di lirik jika kosong, tapi tetap ikut saat disalin
+  // Disembunyikan di lirik jika kosong, tetap ikut tersalin
   const HIDDEN_WHEN_EMPTY = new Set(["intro", "outro"]);
   const ALIASES = { bait: "verse", reff: "chorus", refrein: "chorus", prereff: "prechorus", jembatan: "bridge" };
 
-  /* ============ STATE ============ */
   const state = { songs: [], q: "", folder: "", tag: "", ready: false };
   const $ = (s) => document.querySelector(s);
   const el = {
     list: $("#list-view"), song: $("#song-view"),
     search: $("#search"), folders: $("#folders"), tags: $("#tags"),
     count: $("#count"), results: $("#results"),
-    copyAll: $("#copy-all"), player: $("#song-player"), nav: $("#song-nav"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
+    copyAll: $("#copy-all"), clear: $("#search-clear"), player: $("#song-player"), nav: $("#song-nav"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
   };
 
-  // Huruf kecil, tanpa aksen, tanda baca jadi spasi: "KP.1" dan "kp 1" sama
+  // "KP.1" dan "kp 1" dianggap sama
   const norm = (s) =>
     s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, " ").trim();
   const compact = (s) => norm(s).replace(/ /g, "");
 
-  /* ============ DAFTAR LAGU ============ */
   async function discoverPaths() {
     const g = CONFIG.github;
     if (g.user && g.repo) {
@@ -57,7 +49,7 @@
             .filter((t) => t.type === "blob" && /^[^/.][^/]*\/[^/]+\.txt$/i.test(t.path))
             .map((t) => t.path);
         }
-      } catch (e) { /* lanjut ke songs.json */ }
+      } catch (e) {}
     }
     const r = await fetch(CONFIG.manifest);
     if (!r.ok) throw new Error("Daftar lagu tidak ditemukan");
@@ -85,10 +77,8 @@
     const i = Object.keys(CONFIG.folders).indexOf(key);
     return i === -1 ? 999 : i;
   }
-  const folderShort = (k) => (CONFIG.folders[k] && CONFIG.folders[k].short) || k.toUpperCase();
-  const folderName = (k) => (CONFIG.folders[k] && CONFIG.folders[k].name) || k.toUpperCase();
+  const folderLabel = (k) => CONFIG.folders[k] || k.toUpperCase();
 
-  /* ============ PARSER TEKS LAGU ============ */
   function parseSong(song, raw) {
     const lines = raw.replace(/\r/g, "").split("\n");
     const sections = [];
@@ -133,7 +123,7 @@
       delete s.lines;
     });
 
-    // Baris pertama chorus untuk pratinjau di daftar (jika tidak ada chorus, bait pertama)
+    // Pratinjau: baris pertama chorus, atau bait pertama jika tidak ada chorus
     const pick =
       sections.find((s) => s.base === "chorus" && s.text) ||
       sections.find((s) => s.text && !HIDDEN_WHEN_EMPTY.has(s.base));
@@ -164,7 +154,6 @@
     renderListSoon();
   }
 
-  /* ============ TAMPILAN DAFTAR ============ */
   let timer = null;
   function renderListSoon() {
     if (timer) return;
@@ -186,7 +175,7 @@
       .sort((a, b) => folderOrder(a) - folderOrder(b) || a.localeCompare(b));
     el.folders.replaceChildren(
       chip("Semua", state.folder === "", () => { state.folder = ""; renderList(); }),
-      ...folders.map((f) => chip(folderShort(f), state.folder === f, () => {
+      ...folders.map((f) => chip(folderLabel(f), state.folder === f, () => {
         state.folder = state.folder === f ? "" : f; renderList();
       }))
     );
@@ -209,7 +198,6 @@
     return tokens.every((t) => hay.includes(t) || joined.includes(t));
   }
 
-  // Nomor yang cocok persis tampil paling atas (kp1 -> KP 1 sebelum KP 10)
   function rank(song, query) {
     const keys = [compact(song.file), compact(song.title)];
     if (keys.some((k) => k === query)) return 0;
@@ -261,7 +249,6 @@
     el.results.replaceChildren(frag);
   }
 
-  /* ============ TAMPILAN LAGU ============ */
   async function showSong(song) {
     currentSong = song;
     el.list.hidden = true;
@@ -331,7 +318,6 @@
     el.copyAll.hidden = false;
   }
 
-  /* ============ LAGU SEBELUMNYA / BERIKUTNYA ============ */
   function renderNav(song) {
     const same = state.songs.filter((s) => s.folder === song.folder);
     const i = same.indexOf(song);
@@ -356,7 +342,6 @@
     el.nav.replaceChildren(make(prev, "Sebelumnya", "prev"), make(next, "Berikutnya", "next"));
   }
 
-  /* ============ VIDEO ============ */
   function startSeconds(v) {
     if (!v) return 0;
     if (/^\d+$/.test(v)) return +v;
@@ -426,7 +411,6 @@
     el.player.append(box);
   }
 
-  /* ============ SALIN ============ */
   let currentSong = null;
 
   const sectionText = (s) => [s.label, s.text].filter(Boolean).join("\n");
@@ -444,7 +428,7 @@
       ta.style.opacity = "0";
       document.body.append(ta);
       ta.select();
-      try { ok = document.execCommand("copy"); } catch (e2) { /* gagal */ }
+      try { ok = document.execCommand("copy"); } catch (e2) {}
       ta.remove();
     }
     btn.textContent = ok ? "Tersalin" : "Gagal menyalin";
@@ -463,7 +447,6 @@
     document.title = "Zedexen Multimedia";
   }
 
-  /* ============ ROUTER ============ */
   function route() {
     if (!state.ready) return;
     const path = decodeURIComponent(location.hash.slice(1));
@@ -472,8 +455,18 @@
     else showList();
   }
 
-  /* ============ MULAI ============ */
-  el.search.addEventListener("input", () => { state.q = el.search.value; renderList(); });
+  el.search.addEventListener("input", () => {
+    state.q = el.search.value;
+    el.clear.hidden = !el.search.value;
+    renderList();
+  });
+  el.clear.addEventListener("click", () => {
+    el.search.value = "";
+    state.q = "";
+    el.clear.hidden = true;
+    renderList();
+    el.search.focus();
+  });
   window.addEventListener("hashchange", route);
 
   (async () => {
