@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -25,6 +25,8 @@
     bridge: "Bridge",
     outro: "Outro"
   };
+  // Bagian ini tidak ditampilkan di lirik jika kosong, tapi tetap ikut saat disalin
+  const HIDDEN_WHEN_EMPTY = new Set(["intro", "outro"]);
   const ALIASES = { bait: "verse", reff: "chorus", refrein: "chorus", prereff: "prechorus", jembatan: "bridge" };
 
   /* ============ STATE ============ */
@@ -243,7 +245,7 @@
         tg.textContent = song.tags.map((t) => "#" + t).join(" ");
         info.append(tg);
       }
-      a.append(folder, info);
+      a.append(info, folder);
       li.append(a);
       frag.append(li);
     });
@@ -267,8 +269,15 @@
     if (el.song.hidden || decodeURIComponent(location.hash.slice(1)) !== song.path) return;
 
     el.title.textContent = song.title;
-    const parts = [folderName(song.folder), ...song.tags.map((t) => "#" + t)];
-    el.meta.textContent = parts.join("   ");
+    const folderEl = document.createElement("span");
+    folderEl.textContent = folderName(song.folder);
+    el.meta.replaceChildren(folderEl);
+    if (song.tags.length) {
+      const tg = document.createElement("span");
+      tg.className = "song-tags";
+      tg.textContent = song.tags.map((t) => "#" + t).join(" ");
+      el.meta.append(tg);
+    }
 
     renderNav(song);
 
@@ -281,6 +290,7 @@
 
     const frag = document.createDocumentFragment();
     song.sections.forEach((s) => {
+      if (HIDDEN_WHEN_EMPTY.has(s.base) && !s.text) return;
       const box = document.createElement("section");
       box.className = "section" + (s.base === "chorus" ? " chorus" : "");
       if (s.label || s.text) {
