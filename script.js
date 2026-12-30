@@ -1,0 +1,314 @@
+(() => {
+  "use strict";
+
+  /* ============ PENGATURAN ============ */
+  const CONFIG = {
+    // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
+    // Jika dikosongkan, website memakai file songs.json.
+    github: { user: "", repo: "", branch: "main" },
+
+    // Urutan dan nama folder. Folder lain tetap muncul otomatis.
+    folders: {
+      kp:   { short: "KP",   name: "Kidung Pujian (KP)" },
+      nki:  { short: "NKI",  name: "Nyanyian Kemenangan Iman (NKI)" },
+      lagu: { short: "Lagu", name: "Lagu" }
+    },
+
+    manifest: "songs.json"
+  };
+
+  const SECTION_LABELS = {
+    intro: "Intro",
+    verse: "Verse",
+    prechorus: "Pre-Chorus",
+    chorus: "Chorus",
+    bridge: "Bridge",
+    outro: "Outro"
+  };
+  const ALIASES = { bait: "verse", reff: "chorus", refrein: "chorus", prereff: "prechorus", jembatan: "bridge" };
+
+  /* ============ STATE ============ */
+  const state = { songs: [], q: "", folder: "", tag: "", ready: false };
+  const $ = (s) => document.querySelector(s);
+  const el = {
+    list: $("#list-view"), song: $("#song-view"),
+    search: $("#search"), folders: $("#folders"), tags: $("#tags"),
+    count: $("#count"), results: $("#results"),
+    title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
+  };
+
+  /* ============ DAFTAR LAGU ============ */
+  async function discoverPaths() {
+    const g = CONFIG.github;
+    if (g.user && g.repo) {
+      try {
+        const r = await fetch(`https://api.github.com/repos/${g.user}/${g.repo}/git/trees/${g.branch}?recursive=1`);
+        if (r.ok) {
+          const d = await r.json();
+          return d.tree
+            .filter((t) => t.type === "blob" && /^[^/.][^/]*\/[^/]+\.txt$/i.test(t.path))
+            .map((t) => t.path);
+        }
+      } catch (e) { /* lanjut ke songs.json */ }
+    }
+    const r = await fetch(CONFIG.manifest);
+    if (!r.ok) throw new Error("Daftar lagu tidak ditemukan");
+    return r.json();
+  }
+
+  function defaultTitle(file) {
+    const m = file.match(/^([a-z]+)\.(\d+)$/i);
+    if (m) return `${m[1].toUpperCase()} ${m[2]}`;
+    const t = file.replace(/[-_]+/g, " ");
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  function makeSong(path) {
+    const [folder, ...rest] = path.split("/");
+    const file = rest.join("/").replace(/\.txt$/i, "");
+    return {
+      path, folder: folder.toLowerCase(), file,
+      title: defaultTitle(file), tags: [], lyrics: "",
+      sections: null, loaded: false, failed: false, pending: null
+    };
+  }
+
+  function folderOrder(key) {
+    const i = Object.keys(CONFIG.folders).indexOf(key);
+    return i === -1 ? 999 : i;
+  }
+  const folderShort = (k) => (CONFIG.folders[k] && CONFIG.folders[k].short) || k.toUpperCase();
+  const folderName = (k) => (CONFIG.folders[k] && CONFIG.folders[k].name) || k.toUpperCase();
+
+  /* ============ PARSER TEKS LAGU ============ */
+  function parseSong(song, raw) {
+    const lines = raw.replace(/\r/g, "").split("\n");
+    const sections = [];
+    const loose = [];
+    let cur = null;
+
+    for (const line of lines) {
+      const head = line.match(/^\s*==\s*(.+?)\s*==\s*$/);
+      if (head) {
+        const m = head[1].trim().match(/^(.*?)\s*(\d+)?$/);
+        const rawBase = m[1];
+        let base = rawBase.toLowerCase().replace(/[\s\-_]/g, "");
+        base = ALIASES[base] || base;
+        cur = { base, rawBase, num: m[2] || "", lines: [] };
+        sections.push(cur);
+        continue;
+      }
+      if (cur) { cur.lines.push(line); continue; }
+
+      const meta = line.match(/^\s*(judul|title|tag|tags)\s*:\s*(.*)$/i);
+      if (meta) {
+        const key = meta[1].toLowerCase();
+        if (key === "judul" || key === "title") { if (meta[2].trim()) song.title = meta[2].trim(); }
+        else song.tags = meta[2].split(",").map((t) => t.trim().toLowerCase().replace(/^#/, "")).filter(Boolean);
+      } else loose.push(line);
+    }
+
+    if (!sections.length && loose.join("").trim()) {
+      sections.push({ base: "", rawBase: "", num: "", lines: loose });
+    }
+
+    const total = {};
+    sections.forEach((s) => { total[s.base] = (total[s.base] || 0) + 1; });
+    const seen = {};
+    sections.forEach((s) => {
+      const name = SECTION_LABELS[s.base] || (s.rawBase.charAt(0).toUpperCase() + s.rawBase.slice(1));
+      let n = s.num;
+      if (!n && total[s.base] > 1) { seen[s.base] = (seen[s.base] || 0) + 1; n = seen[s.base]; }
+      s.label = name ? (n ? `${name} ${n}` : name) : "";
+      s.text = s.lines.join("\n").trim();
+      delete s.lines;
+    });
+
+    song.sections = sections;
+    song.lyrics = sections.map((s) => s.text).join(" ").toLowerCase();
+    song.loaded = true;
+  }
+
+  function loadSong(song) {
+    if (song.loaded || song.failed) return Promise.resolve(song);
+    if (song.pending) return song.pending;
+    song.pending = fetch(encodeURI(song.path))
+      .then((r) => { if (!r.ok) throw new Error(); return r.text(); })
+      .then((t) => parseSong(song, t))
+      .catch(() => { song.failed = true; })
+      .then(() => song);
+    return song.pending;
+  }
+
+  async function loadAllInBackground() {
+    const queue = state.songs.filter((s) => !s.loaded && !s.failed);
+    const worker = async () => {
+      while (queue.length) { await loadSong(queue.shift()); renderListSoon(); }
+    };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    renderListSoon();
+  }
+
+  /* ============ TAMPILAN DAFTAR ============ */
+  let timer = null;
+  function renderListSoon() {
+    if (timer) return;
+    timer = setTimeout(() => { timer = null; renderList(); }, 150);
+  }
+
+  function chip(label, pressed, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = label;
+    b.setAttribute("aria-pressed", String(pressed));
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function renderChips() {
+    const folders = [...new Set(state.songs.map((s) => s.folder))]
+      .sort((a, b) => folderOrder(a) - folderOrder(b) || a.localeCompare(b));
+    el.folders.replaceChildren(
+      chip("Semua", state.folder === "", () => { state.folder = ""; renderList(); }),
+      ...folders.map((f) => chip(folderShort(f), state.folder === f, () => {
+        state.folder = state.folder === f ? "" : f; renderList();
+      }))
+    );
+
+    const tags = [...new Set(state.songs.flatMap((s) => s.tags))].sort((a, b) => a.localeCompare(b));
+    el.tags.replaceChildren(
+      ...tags.map((t) => chip("#" + t, state.tag === t, () => {
+        state.tag = state.tag === t ? "" : t; renderList();
+      }))
+    );
+  }
+
+  function matches(song, tokens) {
+    if (state.folder && song.folder !== state.folder) return false;
+    if (state.tag && !song.tags.includes(state.tag)) return false;
+    if (!tokens.length) return true;
+    const hay = `${song.title} ${song.folder} ${song.file} ${song.tags.join(" ")} ${song.lyrics}`.toLowerCase();
+    return tokens.every((t) => hay.includes(t));
+  }
+
+  function renderList() {
+    if (!state.ready) return;
+    renderChips();
+    const tokens = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = state.songs.filter((s) => matches(s, tokens));
+
+    el.count.textContent = found.length
+      ? `${found.length} lagu`
+      : "Lagu tidak ditemukan. Coba kata kunci lain.";
+
+    const frag = document.createDocumentFragment();
+    found.forEach((song) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "#" + encodeURIComponent(song.path);
+
+      const row = document.createElement("div");
+      row.className = "row";
+      const name = document.createElement("span");
+      name.className = "song-name";
+      name.textContent = song.title;
+      const folder = document.createElement("span");
+      folder.className = "song-folder";
+      folder.textContent = folderShort(song.folder);
+      row.append(name, folder);
+      a.append(row);
+
+      if (song.tags.length) {
+        const tg = document.createElement("div");
+        tg.className = "song-tags";
+        tg.textContent = song.tags.map((t) => "#" + t).join(" ");
+        a.append(tg);
+      }
+      li.append(a);
+      frag.append(li);
+    });
+    el.results.replaceChildren(frag);
+  }
+
+  /* ============ TAMPILAN LAGU ============ */
+  async function showSong(song) {
+    el.list.hidden = true;
+    el.song.hidden = false;
+    el.title.textContent = song.title;
+    el.meta.textContent = folderName(song.folder);
+    el.body.replaceChildren();
+    document.title = `${song.title} - Zedexen Multimedia`;
+    window.scrollTo(0, 0);
+
+    await loadSong(song);
+    if (el.song.hidden || decodeURIComponent(location.hash.slice(1)) !== song.path) return;
+
+    el.title.textContent = song.title;
+    const parts = [folderName(song.folder), ...song.tags.map((t) => "#" + t)];
+    el.meta.textContent = parts.join("   ");
+
+    if (song.failed) {
+      const p = document.createElement("p");
+      p.textContent = "File lagu tidak bisa dimuat.";
+      el.body.replaceChildren(p);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    song.sections.forEach((s) => {
+      const box = document.createElement("section");
+      box.className = "section" + (s.base === "chorus" ? " chorus" : "");
+      if (s.label) {
+        const h = document.createElement("h2");
+        h.textContent = s.label;
+        box.append(h);
+      }
+      if (s.text) {
+        const p = document.createElement("p");
+        p.textContent = s.text;
+        box.append(p);
+      }
+      frag.append(box);
+    });
+    el.body.replaceChildren(frag);
+  }
+
+  function showList() {
+    el.song.hidden = true;
+    el.list.hidden = false;
+    document.title = "Zedexen Multimedia";
+  }
+
+  /* ============ ROUTER ============ */
+  function route() {
+    if (!state.ready) return;
+    const path = decodeURIComponent(location.hash.slice(1));
+    const song = state.songs.find((s) => s.path === path);
+    if (song) showSong(song);
+    else showList();
+  }
+
+  /* ============ MULAI ============ */
+  el.search.addEventListener("input", () => { state.q = el.search.value; renderList(); });
+  window.addEventListener("hashchange", route);
+
+  (async () => {
+    el.count.textContent = "Memuat lagu...";
+    try {
+      const paths = await discoverPaths();
+      state.songs = paths.map(makeSong).sort((a, b) =>
+        folderOrder(a.folder) - folderOrder(b.folder) ||
+        a.folder.localeCompare(b.folder) ||
+        a.file.localeCompare(b.file, undefined, { numeric: true })
+      );
+      state.ready = true;
+      renderList();
+      route();
+      loadAllInBackground();
+    } catch (e) {
+      el.count.textContent =
+        "Daftar lagu tidak bisa dimuat. Buka website lewat GitHub Pages atau server lokal, bukan langsung dari file.";
+    }
+  })();
+})();
