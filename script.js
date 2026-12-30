@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -292,9 +292,8 @@
   /* ============ SALIN ============ */
   let currentSong = null;
 
-  const sectionText = (s) => (s.label ? `[${s.label}]\n` : "") + s.text;
-  const songText = (song) =>
-    `${song.title}\n\n` + song.sections.map(sectionText).join("\n\n");
+  const sectionText = (s) => [s.label, s.text].filter(Boolean).join("\n");
+  const songText = (song) => song.sections.map(sectionText).join("\n\n");
 
   async function copyText(text, btn, idleLabel) {
     let ok = false;
