@@ -12,7 +12,12 @@
       <section id="list-view">
         <h1 class="brand"><span>Zedexen</span> <span>Multimedia</span></h1>
         <div class="search-bar">
-          <input id="search" type="search" placeholder="Cari lagu" aria-label="Cari judul, nomor, tag, atau lirik" autocomplete="off">
+          <div class="search-field">
+            <input id="search" type="search" placeholder="Cari lagu" aria-label="Cari judul, nomor, tag, atau lirik" autocomplete="off">
+            <button id="search-clear" class="search-clear" type="button" aria-label="Hapus pencarian" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+          </div>
         </div>
         <div id="folders" class="chips" role="group" aria-label="Folder"></div>
         <div id="tags" class="chips" role="group" aria-label="Tag"></div>
