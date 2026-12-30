@@ -5,7 +5,7 @@
   const CONFIG = {
     // Isi ini agar daftar lagu terdeteksi otomatis dari repo GitHub.
     // Jika dikosongkan, website memakai file songs.json.
-    github: { user: "ellzxn", repo: "zedexenmultimedia", branch: "main" },
+    github: { user: "", repo: "", branch: "main" },
 
     // Urutan dan nama folder. Folder lain tetap muncul otomatis.
     folders: {
@@ -36,7 +36,7 @@
     list: $("#list-view"), song: $("#song-view"),
     search: $("#search"), folders: $("#folders"), tags: $("#tags"),
     count: $("#count"), results: $("#results"),
-    copyAll: $("#copy-all"), nav: $("#song-nav"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
+    copyAll: $("#copy-all"), player: $("#song-player"), nav: $("#song-nav"), title: $("#song-title"), meta: $("#song-meta"), body: $("#song-body")
   };
 
   // Huruf kecil, tanpa aksen, tanda baca jadi spasi: "KP.1" dan "kp 1" sama
@@ -76,7 +76,7 @@
     const file = rest.join("/").replace(/\.txt$/i, "");
     return {
       path, folder: folder.toLowerCase(), file,
-      title: defaultTitle(file), tags: [], lyrics: "",
+      title: defaultTitle(file), tags: [], link: "", lyrics: "",
       sections: null, loaded: false, failed: false, pending: null
     };
   }
@@ -108,10 +108,11 @@
       }
       if (cur) { cur.lines.push(line); continue; }
 
-      const meta = line.match(/^\s*(judul|title|tag|tags)\s*:\s*(.*)$/i);
+      const meta = line.match(/^\s*(judul|title|tag|tags|link|video)\s*:\s*(.*)$/i);
       if (meta) {
         const key = meta[1].toLowerCase();
         if (key === "judul" || key === "title") { if (meta[2].trim()) song.title = meta[2].trim(); }
+        else if (key === "link" || key === "video") song.link = meta[2].trim();
         else song.tags = meta[2].split(",").map((t) => t.trim().toLowerCase().replace(/^#/, "")).filter(Boolean);
       } else loose.push(line);
     }
@@ -255,6 +256,7 @@
     el.song.hidden = false;
     el.copyAll.hidden = true;
     el.nav.replaceChildren();
+    el.player.replaceChildren();
     el.title.textContent = song.title;
     el.meta.replaceChildren();
     el.body.replaceChildren();
@@ -274,6 +276,7 @@
     }
 
     renderNav(song);
+    renderPlayer(song);
 
     if (song.failed) {
       const p = document.createElement("p");
@@ -341,6 +344,76 @@
     el.nav.replaceChildren(make(prev, "Sebelumnya", "prev"), make(next, "Berikutnya", "next"));
   }
 
+  /* ============ VIDEO ============ */
+  function startSeconds(v) {
+    if (!v) return 0;
+    if (/^\d+$/.test(v)) return +v;
+    const m = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+  }
+
+  function parseVideo(link) {
+    let u;
+    try { u = new URL(/^https?:\/\//i.test(link) ? link : "https://" + link); } catch (e) { return null; }
+    const host = u.hostname.replace(/^(www|m|music)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    const ytId = (id) => (/^[\w-]{11}$/.test(id || "") ? id : "");
+
+    let id = "";
+    if (host === "youtu.be") id = ytId(parts[0]);
+    else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      if (parts[0] === "watch") id = ytId(u.searchParams.get("v"));
+      else if (["embed", "shorts", "live", "v"].includes(parts[0])) id = ytId(parts[1]);
+    }
+    if (id) {
+      const t = startSeconds(u.searchParams.get("t") || u.searchParams.get("start"));
+      return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0${t ? "&start=" + t : ""}` };
+    }
+    if (host === "vimeo.com" && /^\d+$/.test(parts[parts.length - 1] || "")) {
+      return { kind: "iframe", src: `https://player.vimeo.com/video/${parts[parts.length - 1]}` };
+    }
+    if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(u.pathname)) return { kind: "file", src: u.href };
+    return { kind: "link", src: u.href };
+  }
+
+  function renderPlayer(song) {
+    el.player.replaceChildren();
+    const v = song.link ? parseVideo(song.link) : null;
+    if (!v) return;
+
+    if (v.kind === "link") {
+      const a = document.createElement("a");
+      a.className = "player-link";
+      a.href = v.src;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Buka video";
+      el.player.append(a);
+      return;
+    }
+
+    const box = document.createElement("div");
+    box.className = "player";
+    if (v.kind === "iframe") {
+      const f = document.createElement("iframe");
+      f.src = v.src;
+      f.title = `Video ${song.title}`;
+      f.loading = "lazy";
+      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture";
+      f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      box.append(f);
+    } else {
+      const m = document.createElement("video");
+      m.src = v.src;
+      m.controls = true;
+      m.preload = "metadata";
+      m.playsInline = true;
+      box.append(m);
+    }
+    el.player.append(box);
+  }
+
   /* ============ SALIN ============ */
   let currentSong = null;
 
@@ -372,6 +445,7 @@
   });
 
   function showList() {
+    el.player.replaceChildren();
     el.song.hidden = true;
     el.list.hidden = false;
     document.title = "Zedexen Multimedia";
