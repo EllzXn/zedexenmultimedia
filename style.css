@@ -171,9 +171,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 .song-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .song-head h1 { flex: 1; min-width: 0; }
 #copy-all { flex-shrink: 0; margin-top: 0.35rem; white-space: nowrap; }
-.btn.small { padding: 2px 12px; font-size: 0.8rem; color: var(--fg); background: transparent; }
+.btn.small { padding: 6px 0 6px 12px; font-size: 0.85rem; color: var(--dim); background: transparent; border: 0; }
 @media (hover: hover) {
-  .btn.small:hover { color: var(--bg); background: var(--fg); }
+  .btn.small:hover { color: var(--fg); background: transparent; }
 }
 
 #song-player { margin-top: 24px; }
