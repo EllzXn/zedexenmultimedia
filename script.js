@@ -193,11 +193,13 @@
     );
 
     const tags = [...new Set(state.songs.flatMap((s) => s.tags))].sort((a, b) => a.localeCompare(b));
+    const scrolled = el.tags.scrollLeft;
     el.tags.replaceChildren(
       ...tags.map((t) => chip("#" + t, state.tag === t, () => {
         state.tag = state.tag === t ? "" : t; renderList();
       }))
     );
+    el.tags.scrollLeft = scrolled;
   }
 
   function matches(song, tokens) {
@@ -490,6 +492,12 @@
     el.search.focus();
   });
   window.addEventListener("hashchange", route);
+
+  el.tags.addEventListener("wheel", (e) => {
+    if (el.tags.scrollWidth <= el.tags.clientWidth || e.deltaX) return;
+    e.preventDefault();
+    el.tags.scrollLeft += e.deltaY;
+  }, { passive: false });
 
   (async () => {
     el.count.textContent = "Memuat lagu...";
