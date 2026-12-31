@@ -217,6 +217,26 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   .nav-link:hover { color: var(--bg); background: var(--fg); }
 }
 
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+#list-view, #song-view, #song-player > *, .search-clear { animation: fade-in 0.2s ease-out; }
+.section { animation: rise-in 0.3s ease-out both; }
+.section:nth-child(2) { animation-delay: 0.05s; }
+.section:nth-child(3) { animation-delay: 0.1s; }
+.section:nth-child(4) { animation-delay: 0.15s; }
+.section:nth-child(5) { animation-delay: 0.2s; }
+.section:nth-child(n + 6) { animation-delay: 0.25s; }
+
+#search, .chip, .back, .btn, .nav-link, .player-link, .results a, .search-clear {
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.song-tags, .song-preview { transition: color 0.15s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
 @media print {
   html, body { background: #fff; color: #000; }
   footer, .back, .btn, #song-nav, #song-player { display: none; }
