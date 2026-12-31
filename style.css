@@ -88,6 +88,15 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .chips + .chips { margin-top: 8px; }
 .chips:empty { display: none; }
+#tags {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#tags::-webkit-scrollbar { display: none; }
+#tags .chip { flex-shrink: 0; white-space: nowrap; }
+
 .chip {
   padding: 4px 12px;
   font-size: 0.9rem;
